@@ -1,17 +1,35 @@
-# Lava Iris Alfa L Firmware Whitepaper
+# Lava Iris Alfa L — Firmware Whitepaper
 
-A device-specific investigation of BootROM access, preloader extraction, and the limits encountered while attempting to recover firmware from a Lava Iris Alfa L motherboard based on the MediaTek MT6582V platform.
+A device-specific firmware-preservation case study documenting BootROM access, preloader recovery, preloader analysis, and an incomplete eMMC read attempt on one Lava Iris Alfa L motherboard based on the MediaTek MT6582V platform.
+
+> **Research status: partial recovery.** BootROM communication and preloader extraction succeeded. The Download Agent workflow stopped during DRAM initialization with the MTKClient-reported error `0xBBF`. No sector-level eMMC read or complete firmware image was obtained.
 
 ## Whitepaper
 
-Read the publication: **[whitepaper.md](whitepaper.md)**
+Read the main publication: **[whitepaper.md](whitepaper.md)**.
 
-## Current result
+## Research result
 
-- BootROM communication and target identification were successful.
-- The device's preloader was recovered and analyzed.
-- A Download Agent transfer reached loader synchronization and returned an eMMC information response.
-- DRAM initialization then failed with the MTKClient-reported error `0xBBF` (`DRAMC_RANK1_CALIBRATION_FAILED`).
-- No sector-level eMMC read was completed, and no complete firmware image was recovered.
+- BootROM detection, handshake, and a target-configuration request completed.
+- A 122,844-byte preloader was recovered from the board and analyzed.
+- A 564-byte DRAM-related payload was extracted for inspection.
+- A full-flash read attempt reached loader synchronization and an eMMC information exchange that logged `ACK: 040287`.
+- The subsequent DRAM initialization stage failed with `0xBBF`, mapped by MTKClient to `DRAMC_RANK1_CALIBRATION_FAILED`.
+- A second USB-backend attempt reproduced the principal failure.
+- No sector-level eMMC read was completed. eMMC health therefore remains undetermined.
 
-This repository contains the written paper only. Raw binaries, full hardware identifiers, unique storage identifiers, acquisition logs, and private checksums are intentionally kept out of this public repository.
+## Repository documents
+
+| File | Purpose |
+|---|---|
+| [`whitepaper.md`](whitepaper.md) | Main technical paper and findings |
+| [`CREDITS.md`](CREDITS.md) | Tool, project, and research-assistance acknowledgements |
+| [`REFERENCES.md`](REFERENCES.md) | External technical and licensing references |
+| [`NOTICE.md`](NOTICE.md) | Provenance, privacy, scope, and redistribution notice |
+| [`LICENSE.md`](LICENSE.md) | Copyleft license for original written material |
+
+## Evidence handling
+
+This is a documentation-only publication. Raw preloader binaries, extracted binary payloads, full acquisition logs, unique storage identifiers, and private checksums are retained separately and are not distributed here. The public paper reports only the observations needed to understand the investigation.
+
+The paper distinguishes direct observations from interpretation and unresolved questions. It does not claim a complete firmware dump, a healthy or failed eMMC, or a confirmed cause for the DRAM calibration failure.

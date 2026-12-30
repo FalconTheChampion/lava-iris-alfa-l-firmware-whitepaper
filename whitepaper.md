@@ -69,13 +69,13 @@ To avoid confusing observation with interpretation, the paper uses the following
 | Interpretation | A conclusion drawn from one or more observations | Recovery stopped before sector-level reading |
 | Unknown | A matter not resolved by the available evidence | eMMC health, full storage contents, runtime DRAM profile selection |
 
-The recovery workflow used MTKClient to communicate with the MediaTek BootROM interface, request target information, recover the preloader, and attempt a read of the complete flash. The full-flash read used the recovered preloader as the supplied preloader image. The tool's documented `rf` operation is described as reading the whole flash to a file; that operation is distinct from the preloader-dump operation.
+The recovery workflow used MTKClient to communicate with the MediaTek BootROM interface, request target information, recover the preloader, and attempt a read of the complete flash [R1]. MTKClient's usage documentation describes `dumppreloader` as the preloader-recovery operation and `rf` as the whole-flash read operation [R2, R3]. The full-flash read used the recovered preloader from this same board; the two operations must not be conflated.
 
 The investigation retained local logs and binary artifacts in a separate private archive. Unique storage identifiers, raw binary contents, full acquisition logs, and private checksums are not reproduced in this public paper.
 
 ## 5. BootROM communication
 
-The board was detected through the MediaTek USB BootROM interface. MTKClient reported a successful handshake and identified the target as belonging to the MT6582/MT6574/MT8382 device family. The session entered BROM mode and completed a target-configuration request.
+The board was detected through the MediaTek USB BootROM interface. MTKClient reported a successful handshake and identified the target as belonging to the MT6582/MT6574/MT8382 device family. The session entered BROM mode and completed a target-configuration request. This is consistent with the BootROM communication workflow documented by MTKClient [R1, R2].
 
 A successful target-configuration request demonstrates that the host and BootROM exchanged the expected protocol messages for that operation. It does not demonstrate that DRAM initialization, Download Agent startup, or eMMC data transfer will also succeed.
 
@@ -83,7 +83,7 @@ USB connectivity was not perfectly stable across the investigation. The host int
 
 ## 6. Preloader recovery and analysis
 
-The preloader was successfully recovered from the board through the BootROM workflow. The resulting file had a size of **122,844 bytes**. Its inspected contents included:
+The preloader was successfully recovered from the board through the BootROM workflow using MTKClient's preloader-dump operation [R2, R3]. The resulting file had a size of **122,844 bytes**. Its inspected contents included:
 
 - an `MMM` header;
 - a `WT6582` platform marker;
@@ -119,13 +119,13 @@ M_EXT_RAM_RET: 3007
 Preloader error: 0xBBF => DRAMC_RANK1_CALIBRATION_FAILED (0xbbf)
 ```
 
-The tool then reported that it had failed to upload the DA. The error label above is the interpretation printed by the MTKClient session; this paper does not claim an independently confirmed silicon-level root cause for the calibration failure.
+The tool then reported that it had failed to upload the DA. MTKClient's published error table maps `0xBBF` to `DRAMC_RANK1_CALIBRATION_FAILED` [R4]. This explains the symbolic label shown in the tool output; this paper does not claim an independently confirmed silicon-level root cause for the calibration failure.
 
 ## 8. Repetition and alternate connection attempt
 
 A second USB-backend full-read attempt, using the corrected command-line option placement and the same board-specific preloader, reproduced the DRAM-stage failure. The same major diagnostic signature appeared, including EMI version `0x0C`, RAM length `0xBC`, checksum `1480`, `M_EXT_RAM_RET: 3007`, and error `0xBBF`.
 
-A separate attempt through the serial-port interface detected the device but remained at the tool's waiting-for-preloader-VCOM status and did not proceed to a full read. This is recorded as a stalled attempt, not as a successful read or as evidence that the eMMC itself had failed.
+A separate attempt through the serial-port interface detected the device but remained at the tool's waiting-for-preloader-VCOM status and did not proceed to a full read. During a later reconnect, Windows Device Manager also showed Code 43 with a USB descriptor failure. Microsoft defines Code 43 as a driver-reported device failure; it is a host diagnostic, not a diagnosis of the board's DRAM or eMMC [R6]. The timing does not establish that the earlier DRAM error caused the later USB problem. These observations are recorded as stalled or unstable connection attempts, not as successful reads or evidence that the eMMC itself had failed.
 
 The repeatability of the USB-backend error increases confidence that the observed failure is not a single mistyped command. It does not identify the underlying cause. The evidence does not distinguish among a configuration mismatch, a DRAM or board-level electrical issue, connection or timing instability, or another cause in the initialization path.
 
@@ -188,8 +188,7 @@ Future work would require a stable and validated route through DRAM initializati
 
 ## References
 
-1. B. Kerler and contributors, **MTKClient — MediaTek Flash and Repair Utility**, project repository. The project documents its scope as a MediaTek communication, flash-reading, and flash-writing utility. [https://github.com/bkerler/mtkclient](https://github.com/bkerler/mtkclient) (accessed 30 December 2026).
-2. B. Kerler and contributors, **`mtk.py` command definitions**, MTKClient source. The command definitions identify `rf` as the whole-flash read operation and `dumppreloader` as a preloader-recovery operation. [https://github.com/bkerler/mtkclient/blob/main/mtk.py](https://github.com/bkerler/mtkclient/blob/main/mtk.py) (accessed 30 December 2026).
+External sources and full bibliographic details are collected in [`REFERENCES.md`](REFERENCES.md). Inline reference labels such as [R1] and [R4] point to that bibliography. These external references document tool behavior and diagnostic labels; they do not replace the board-specific evidence retained by the maintainer.
 
 ---
 
